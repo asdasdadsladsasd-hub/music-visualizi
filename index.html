@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D Circle Audio Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ffff00, #ff9900);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(255, 255, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            color: #ccc;
+        }
+        
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 60vh;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #visualizer {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(255, 255, 0, 0.5);
+        }
+        
+        .controls {
+            background: rgba(20, 20, 20, 0.7);
+            border-radius: 16px;
+            padding: 25px;
+            margin: 20px 0;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .file-input {
+            margin: 15px 0;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .file-label {
+            display: inline-block;
+            padding: 12px 28px;
+            background: linear-gradient(45deg, #ffcc00, #ff9900);
+            color: black;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 204, 0, 0.4);
+        }
+        
+        .file-label:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 204, 0, 0.6);
+        }
+        
+        .file-label:active {
+            transform: translateY(1px);
+        }
+        
+        .instructions {
+            margin-top: 25px;
+            font-size: 0.95rem;
+            color: #b0b0d0;
+            line-height: 1.6;
+        }
+        
+        .instructions p {
+            margin: 8px 0;
+        }
+        
+        .highlight {
+            color: #ffff00;
+            font-weight: 600;
+        }
+        
+        .status {
+            margin-top: 15px;
+            font-size: 1.1rem;
+            min-height: 24px;
+            color: #ffff00;
+        }
+        
+        .visualization-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .info-box {
+            background: rgba(20, 20, 20, 0.6);
+            padding: 12px 20px;
+            border-radius: 12px;
+            min-width: 140px;
+        }
+        
+        .info-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #ffff00;
+            margin: 5px 0;
+        }
+        
+        .info-label {
+            font-size: 0.9rem;
+            color: #a0a0c0;
+        }
+        
+        footer {
+            margin-top: 30px;
+            color: #8080a0;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .canvas-container {
+                height: 40vh;
+            }
+            
+            .visualization-info {
+                gap: 15px;
+            }
+            
+            .info-box {
+                min-width: 120px;
+                padding: 10px 15px;
+            }
+            
+            .info-value {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>2D Circle Audio Visualizer</h1>
+        <p class="subtitle">Upload an audio file to visualize its frequencies in a glowing circle</p>
+        
+        <div class="canvas-container">
+            <canvas id="visualizer"></canvas>
+        </div>
+        
+        <div class="controls">
+            <div class="file-input">
+                <input type="file" id="audioFile" accept="audio/*">
+                <label for="audioFile" class="file-label">Select Audio File</label>
+            </div>
+            <div class="status" id="status">No audio file loaded</div>
+            
+            <div class="visualization-info">
+                <div class="info-box">
+                    <div class="info-value" id="frequency">0</div>
+                    <div class="info-label">Avg Frequency</div>
+                </div>
+                <div class="info-box">
+                    <div class="info-value" id="amplitude">0</div>
+                    <div class="info-label">Amplitude</div>
+                </div>
+                <div class="info-box">
+                    <div class="info-value" id="peaks">0</div>
+                    <div class="info-label">Peaks</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <p>• The circle pulses and ripples based on audio frequencies</p>
+            <p>• Brightness and thickness change with volume</p>
+            <p>• Higher frequencies create more complex patterns</p>
+        </div>
+        
+        <footer>
+            Web Audio API | Works best with modern browsers
+        </footer>
+    </div>
+
+    <script>
+        // Main variables
+        let canvas, ctx;
+        let audioContext, analyser, dataArray;
+        let audioElement, audioSource;
+        let animationId;
+        let isPlaying = false;
+        let circles = [];
+        
+        // DOM elements
+        const audioFileInput = document.getElementById('audioFile');
+        const statusElement = document.getElementById('status');
+        const freqElement = document.getElementById('frequency');
+        const ampElement = document.getElementById('amplitude');
+        const peaksElement = document.getElementById('peaks');
+        
+        // Initialize the visualizer
+        function init() {
+            canvas = document.getElementById('visualizer');
+            ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            resizeCanvas();
+            
+            // Create initial circles
+            for (let i = 0; i < 3; i++) {
+                circles.push({
+                    radius: 100 + i * 30,
+                    thickness: 10 - i * 2,
+                    color: `hsl(${60 - i * 20}, 100%, 50%)`,
+                    speed: 0.01 + i * 0.005,
+                    phase: Math.random() * Math.PI * 2,
+                    offset: 0
+                });
+            }
+            
+            // Start animation loop
+            animate();
+        }
+        
+        // Handle window resize
+        function resizeCanvas() {
+            const container = document.querySelector('.canvas-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+        
+        // Animation loop
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+            
+            // Clear canvas
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Update and draw circles
+            if (analyser && dataArray) {
+                analyser.getByteFrequencyData(dataArray);
+                
+                // Calculate average frequency and amplitude
+                let sumFreq = 0;
+                let sumAmp = 0;
+                let peakCount = 0;
+                
+                for (let i = 0; i < dataArray.length; i++) {
+                    const value = dataArray[i];
+                    sumAmp += value;
+                    
+                    // Count peaks (values above threshold)
+                    if (value > 150) peakCount++;
+                }
+                
+                const avgAmp = sumAmp / dataArray.length;
+                const avgFreq = calculateAverageFrequency();
+                
+                // Update UI
+                ampElement.textContent = Math.round(avgAmp);
+                freqElement.textContent = Math.round(avgFreq);
+                peaksElement.textContent = peakCount;
+                
+                // Draw circles
+                drawCircles(avgAmp, avgFreq, peakCount);
+            } else {
+                // Draw static circles when no audio
+                drawStaticCircles();
+            }
+        }
+        
+        // Calculate average frequency from FFT data
+        function calculateAverageFrequency() {
+            let weightedSum = 0;
+            let totalWeight = 0;
+            
+            for (let i = 0; i < dataArray.length; i++) {
+                const frequency = i * (44100 / 2) / dataArray.length;
+                const amplitude = dataArray[i] / 255;
+                weightedSum += frequency * amplitude;
+                totalWeight += amplitude;
+            }
+            
+            return totalWeight > 0 ? weightedSum / totalWeight : 0;
+        }
+        
+        // Draw circles with audio visualization
+        function drawCircles(amplitude, frequency, peaks) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            // Base brightness based on amplitude
+            const baseBrightness = 50 + amplitude * 0.5;
+            
+            // Process each circle
+            circles.forEach((circle, index) => {
+                // Calculate dynamic properties
+                const thickness = circle.thickness + (amplitude / 255) * 10;
+                const radius = circle.radius + (amplitude / 255) * 20;
+                const hue = 60 - index * 20 + (frequency / 1000) * 10;
+                
+                // Create ripple effect
+                const rippleOffset = Math.sin(Date.now() * 0.001 * circle.speed + circle.phase) * 5;
+                const finalRadius = radius + rippleOffset;
+                
+                // Draw circle
+                ctx.beginPath();
+                ctx.lineWidth = thickness;
+                ctx.strokeStyle = `hsl(${hue}, 100%, ${baseBrightness}%)`;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = `hsl(${hue}, 100%, ${baseBrightness + 20}%)`;
+                ctx.arc(centerX, centerY, finalRadius, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Add inner glow
+                ctx.beginPath();
+                ctx.lineWidth = thickness / 2;
+                ctx.strokeStyle = `hsl(${hue}, 100%, ${baseBrightness + 30}%)`;
+                ctx.shadowBlur = 25;
+                ctx.shadowColor = `hsl(${hue}, 100%, ${baseBrightness + 40}%)`;
+                ctx.arc(centerX, centerY, finalRadius - 5, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Add wave pattern inside circle
+                if (index === 0) { // Only for the innermost circle
+                    const wavePoints = 100;
+                    const waveAmplitude = amplitude / 10;
+                    const waveFrequency = frequency / 1000;
+                    
+                    ctx.beginPath();
+                    for (let i = 0; i <= wavePoints; i++) {
+                        const angle = (i / wavePoints) * Math.PI * 2;
+                        const distance = finalRadius - 10 + Math.sin(angle * 8 + Date.now() * 0.002) * waveAmplitude;
+                        
+                        const x = centerX + Math.cos(angle) * distance;
+                        const y = centerY + Math.sin(angle) * distance;
+                        
+                        if (i === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                    ctx.closePath();
+                    ctx.strokeStyle = `hsl(${hue}, 100%, ${baseBrightness + 20}%)`;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            });
+            
+            // Add outer glow effect
+            const glowSize = 50 + (amplitude / 255) * 30;
+            const gradient = ctx.createRadialGradient(
+                centerX, centerY, 0,
+                centerX, centerY, glowSize
+            );
+            gradient.addColorStop(0, `rgba(255, 255, 0, ${amplitude / 255 * 0.3})`);
+            gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
+            
+            ctx.beginPath();
+            ctx.fillStyle = gradient;
+            ctx.arc(centerX, centerY, glowSize, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // Draw static circles when no audio
+        function drawStaticCircles() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            circles.forEach((circle, index) => {
+                const radius = circle.radius;
+                const thickness = circle.thickness;
+                const hue = 60 - index * 20;
+                
+                ctx.beginPath();
+                ctx.lineWidth = thickness;
+                ctx.strokeStyle = `hsl(${hue}, 100%, 50%)`;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
+                ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+        }
+        
+        // Handle audio file selection
+        audioFileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            // Stop current playback if any
+            stopAudio();
+            
+            // Create audio element
+            audioElement = new Audio();
+            audioElement.src = URL.createObjectURL(file);
+            
+            // Create audio context and analyser
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 256;
+            const bufferLength = analyser.frequencyBinCount;
+            dataArray = new Uint8Array(bufferLength);
+            
+            // Connect audio source to analyser
+            audioSource = audioContext.createMediaElementSource(audioElement);
+            audioSource.connect(analyser);
+            analyser.connect(audioContext.destination);
+            
+            // Update status
+            statusElement.textContent = `Playing: ${file.name}`;
+            isPlaying = true;
+            
+            // Play audio
+            audioElement.play().catch(e => {
+                console.error("Playback failed:", e);
+                statusElement.textContent = "Playback failed. Try another file.";
+                isPlaying = false;
+            });
+            
+            // Handle audio end
+            audioElement.addEventListener('ended', () => {
+                statusElement.textContent = "Playback finished";
+                isPlaying = false;
+            });
+        });
+        
+        // Stop audio playback
+        function stopAudio() {
+            if (audioElement) {
+                audioElement.pause();
+                audioElement.src = '';
+            }
+            if (audioContext) {
+                audioContext.close();
+            }
+            isPlaying = false;
+            statusElement.textContent = "No audio file loaded";
+        }
+        
+        // Initialize everything when page loads
+        window.addEventListener('load', () => {
+            init();
+            statusElement.textContent = "Select an audio file to begin visualization";
+        });
+        
+        // Handle window resize
+        window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
+
